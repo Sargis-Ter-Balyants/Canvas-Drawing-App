@@ -394,7 +394,7 @@ async function replace(
     else report(error);
   } finally {
     transitioning = false;
-    session.schedule();
+    if (!leaving) session.schedule();
   }
 }
 
@@ -771,7 +771,10 @@ window.addEventListener("keyup", (event) => {
 });
 window.addEventListener("blur", () => stage.classList.remove("space-pan"));
 window.addEventListener("pageshow", () => {
-  leaving = false;
+  if (leaving) {
+    leaving = false;
+    session.schedule();
+  }
 });
 window.addEventListener("beforeunload", (event) => {
   if (!leaving && (session.dirty || props.hasText)) {
