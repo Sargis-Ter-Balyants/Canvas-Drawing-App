@@ -47,6 +47,52 @@ test("responsive shell fits all requested widths and resizing preserves artwork"
   await alpha(page, 80, 57).toBe(255);
 });
 
+test("fullscreen opens and exits with the editor controls and artwork intact", async ({
+  page,
+}) => {
+  await loaded(page);
+  await newDocument(page, "Fullscreen sketch");
+  await tapAt(page, 65, 60);
+  await alpha(page, 65, 60).toBe(255);
+  const enter = page.getByRole("button", { name: "Fullscreen", exact: true });
+  const exit = page.getByRole("button", { name: "Exit fullscreen" });
+
+  await enter.click();
+  await expect(exit).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.fullscreenElement === document.documentElement,
+    ),
+  ).toBe(true);
+  await expect(tool(page, "Brush")).toBeVisible();
+  await alpha(page, 65, 60).toBe(255);
+  await tapAt(page, 115, 100);
+  await alpha(page, 115, 100).toBe(255);
+
+  await exit.click();
+  await expect(enter).toBeVisible();
+  expect(await page.evaluate(() => document.fullscreenElement)).toBeNull();
+  await alpha(page, 115, 100).toBe(255);
+
+  await enter.press("Enter");
+  await expect(exit).toBeVisible();
+  await page.evaluate(() => document.exitFullscreen());
+  await expect(enter).toBeVisible();
+});
+
+test("the fullscreen action is hidden when the browser cannot provide it", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(document, "fullscreenEnabled", { value: false });
+  });
+  await loaded(page);
+  await expect(page.locator("#fullscreen")).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: "Fit to screen" }),
+  ).toBeVisible();
+});
+
 test("pointer cancellation and capture outside the artwork preserve committed data", async ({
   page,
 }) => {

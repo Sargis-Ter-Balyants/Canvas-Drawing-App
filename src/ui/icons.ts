@@ -33,6 +33,7 @@ const paths = {
   plus: '<path d="M5 12h14m-7-7v14"/>',
   fit: '<path d="M9 4H4v5m11-5h5v5m0 6v5h-5m-6 0H4v-5"/><rect x="8" y="8" width="8" height="8" rx="1"/>',
   expand: '<path d="M8 3H3v5m13-5h5v5m0 8v5h-5M3 16v5h5"/>',
+  collapse: '<path d="M3 8h5V3m13 5h-5V3m0 18v-5h5M8 21v-5H3"/>',
   chevron: '<path d="m6 9 6 6 6-6"/>',
   check: '<path d="m5 12 4 4L19 6"/>',
   close: '<path d="m6 6 12 12M6 18 18 6"/>',
