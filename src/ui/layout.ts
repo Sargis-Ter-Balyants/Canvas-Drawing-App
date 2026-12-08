@@ -100,6 +100,13 @@ export function layout() {
         ${button("theme", "sun", "Light theme", "square theme-button")}${button("settings", "settings", "Settings", "square")}
         ${button("export", "export", "Export", "primary export-button", true)}
       </div>
+      <a
+        class="allmighties-back"
+        href="https://www.allmighties.com/"
+        aria-label="Back to AllMighties"
+        title="Back to AllMighties"
+        id="allmighties-back"
+      ></a>
     </header>
     <nav class="tool-rail" aria-label="Drawing tools">
       <div class="rail-tools">${TOOL_GROUPS.map(
@@ -267,7 +274,7 @@ export function layout() {
     </dl><p class="hint">Freehand drawing requires a mouse, touch, or pen. The surrounding controls support keyboard navigation.</p>
   `,
   )}
-  ${dialog("unsaved-dialog", "Save changes?", `<p id="unsaved-message"></p><p class="hint">Save a local copy before switching documents.</p>`, cancel + '<button value="discard" class="button secondary">Discard changes</button>' + confirm("Save & continue"))}
+  ${dialog("unsaved-dialog", "Save changes?", `<p id="unsaved-message"></p><p id="unsaved-hint" class="hint"></p>`, cancel + '<button value="discard" class="button secondary">Discard changes</button>' + confirm("Save & continue"))}
   ${dialog("delete-dialog", "Delete saved document?", `<p id="delete-message"></p>`, cancel + '<button class="button danger" value="confirm">Delete saved copy</button>')}
   `;
 }
