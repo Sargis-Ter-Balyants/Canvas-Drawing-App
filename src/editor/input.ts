@@ -59,7 +59,7 @@ export class PointerInput {
     window.addEventListener("blur", () => {
       this.space = false;
       this.touches.clear();
-      this.cancel();
+      this.stop(true);
     });
   }
 
@@ -68,11 +68,29 @@ export class PointerInput {
   }
 
   cancel() {
-    if (this.active?.action === "paint") this.editor.cancel();
+    this.stop(false);
+  }
+
+  private stop(preserveMouseStroke: boolean) {
+    const active = this.active;
     this.active = undefined;
     this.pinch = undefined;
     this.blockTouch = this.touches.size > 0;
     this.stage.classList.remove("dragging");
+    if (active?.action === "paint") {
+      if (
+        preserveMouseStroke &&
+        active.pointerType === "mouse" &&
+        (active.tool === "pencil" ||
+          active.tool === "brush" ||
+          active.tool === "eraser")
+      ) {
+        // An interrupted mouse drag may never deliver a usable release point.
+        this.editor.commitPreview();
+      } else {
+        this.editor.cancel();
+      }
+    }
     this.events.cursor();
   }
 
@@ -162,6 +180,11 @@ export class PointerInput {
         this.events.cursor(point, event.buttons ? event.pressure : 1);
       return;
     }
+    if (event.pointerType === "mouse" && event.buttons === 0) {
+      this.stop(true);
+      this.events.cursor(point, 1);
+      return;
+    }
     if (active.action === "pan") {
       this.view.pan(point.x - active.last.x, point.y - active.last.y);
       this.events.viewport();
@@ -210,7 +233,7 @@ export class PointerInput {
   };
 
   private interrupt = (event: PointerEvent) => {
-    if (this.active?.id === event.pointerId) this.cancel();
+    if (this.active?.id === event.pointerId) this.stop(true);
     this.releaseTouch(event.pointerId);
   };
 
