@@ -88,7 +88,9 @@ Run `npm run build` before `npm run screenshots` or `npm run benchmark`. The ben
 
 ## Static hosting
 
-Build with `npm ci` and `npm run build` and serve `dist/` over HTTPS. For Vercel, select the Vite preset and output directory `dist`. Set `VITE_PUBLIC_URL` to the public URL at build time to emit absolute Open Graph artwork URLs. Use a stable origin for browser-saved documents. No backend, authentication, build secrets, or runtime environment variables are required.
+Build with `npm ci` and `npm run build` and serve `dist/` over HTTPS. For Git-connected Netlify builds, [netlify.toml](netlify.toml) runs the build and publishes `dist/`. For a manual Netlify upload, build locally and upload the `dist/` folder. For Vercel, select the Vite preset and output directory `dist`.
+
+Set `VITE_PUBLIC_URL` to the public URL at build time to emit absolute Open Graph artwork URLs. Use a stable origin for browser-saved documents. No backend, authentication, build secrets, or runtime environment variables are required.
 
 ## Boundaries
 
