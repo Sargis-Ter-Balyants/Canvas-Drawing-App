@@ -55,6 +55,8 @@ let ready = false,
 let toastTimer = 0,
   cursorFrame = 0;
 let fillJob: AbortController | undefined;
+let fillTask: Promise<void> | undefined;
+let leaving = false;
 let cursorState: { point?: Point; pressure?: number; tool?: Tool } = {};
 let panelOpen = false;
 const compact = matchMedia("(max-width: 860px)");
@@ -100,7 +102,7 @@ const pointer = new PointerInput(stage, view, editor, {
     }
     if (!inside(target, editor.size)) return;
     if (tool === "fill") {
-      void fillArtwork(target);
+      fillTask = fillArtwork(target);
     } else if (tool === "eyedropper") {
       const sample = editor.sample(target);
       if (sample) {
@@ -142,6 +144,7 @@ async function fillArtwork(point: Point) {
   } finally {
     if (fillJob === job) {
       fillJob = undefined;
+      fillTask = undefined;
       stage.removeAttribute("aria-busy");
       show("working", false);
     }
@@ -347,13 +350,17 @@ function normalizeTitle() {
   input("title").value = editor.info.title;
 }
 
-async function replace(action: () => void | Promise<void>) {
+async function replace(
+  action: () => void | Promise<void>,
+  leavingPage = false,
+) {
   if (!ready || transitioning) return;
   transitioning = true;
   session.pause();
-  fillJob?.abort();
+  if (!leavingPage) fillJob?.abort();
   pointer.cancel();
   try {
+    if (leavingPage) await fillTask;
     await session.flush();
     normalizeTitle();
     session.pause();
@@ -361,6 +368,9 @@ async function replace(action: () => void | Promise<void>) {
       get("unsaved-message").textContent = props.hasText
         ? "This document has unplaced text. Save to place the text and keep a local copy."
         : `“${editor.info.title}” has unsaved changes.`;
+      get("unsaved-hint").textContent = leavingPage
+        ? "Save a local copy before returning to AllMighties."
+        : "Save a local copy before switching documents.";
       const answer = await ask("unsaved-dialog");
       if (answer === "cancel") return;
       if (answer === "confirm") {
@@ -657,6 +667,15 @@ click("example", () =>
     loadExample(true);
   }),
 );
+const backLink = get<HTMLAnchorElement>("allmighties-back");
+backLink.addEventListener("click", (event) => {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  void replace(() => {
+    leaving = true;
+    window.location.assign(backLink.href);
+  }, true);
+});
 click("save", save);
 click("undo", () => step("undo"));
 click("redo", () => step("redo"));
@@ -751,8 +770,11 @@ window.addEventListener("keyup", (event) => {
   }
 });
 window.addEventListener("blur", () => stage.classList.remove("space-pan"));
+window.addEventListener("pageshow", () => {
+  leaving = false;
+});
 window.addEventListener("beforeunload", (event) => {
-  if (session.dirty || props.hasText) {
+  if (!leaving && (session.dirty || props.hasText)) {
     event.preventDefault();
     event.returnValue = "";
   }
