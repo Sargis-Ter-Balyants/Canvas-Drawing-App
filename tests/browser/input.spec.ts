@@ -94,6 +94,100 @@ test("pointer cancellation and capture outside the artwork preserve committed da
   await alpha(page, 64, 100).toBe(255);
 });
 
+for (const name of ["Pencil", "Brush"]) {
+  test(`a fast ${name} stroke survives unexpected pointer capture loss`, async ({
+    page,
+  }) => {
+    await loaded(page);
+    await newDocument(page, "Interrupted stroke");
+    await tool(page, name).click();
+    const stage = page.locator("#stage");
+    await stage.evaluate((node) => {
+      node.addEventListener(
+        "gotpointercapture",
+        (event) => {
+          node.dataset.testPointerId = String(
+            (event as PointerEvent).pointerId,
+          );
+        },
+        { once: true },
+      );
+    });
+    const start = await project(page, 24, 55);
+    const end = await project(page, 148, 55);
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(end.x, end.y);
+    await alpha(page, 85, 55).toBeGreaterThan(200);
+
+    await stage.evaluate((node) => {
+      const id = Number(node.dataset.testPointerId);
+      if (!node.hasPointerCapture(id))
+        throw new Error("The drawing stage did not capture the mouse");
+      node.releasePointerCapture(id);
+    });
+    await page.mouse.move(12, 40);
+    await page.mouse.up();
+    const undo = page.getByRole("button", { name: "Undo", exact: true });
+    await expect(undo).toBeEnabled();
+    await alpha(page, 85, 55).toBeGreaterThan(200);
+    await undo.click();
+    await alpha(page, 85, 55).toBe(0);
+    await expect(undo).toBeDisabled();
+  });
+}
+
+test("a mouse move with no button held recovers a missed release without adding a tail", async ({
+  page,
+}) => {
+  await loaded(page);
+  await newDocument(page, "Missed release");
+  const stage = page.locator("#stage");
+  const start = await project(page, 24, 55);
+  const end = await project(page, 100, 55);
+  const hover = await project(page, 150, 105);
+  await stage.evaluate(
+    (node, { start, end, hover }) => {
+      function send(
+        type: string,
+        point: { x: number; y: number },
+        buttons: number,
+      ) {
+        node.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            pointerId: 37,
+            pointerType: "mouse",
+            clientX: point.x,
+            clientY: point.y,
+            buttons,
+          }),
+        );
+      }
+      send("pointerdown", start, 1);
+      send("pointermove", end, 1);
+      send("pointermove", hover, 0);
+    },
+    { start, end, hover },
+  );
+
+  const undo = page.getByRole("button", { name: "Undo", exact: true });
+  await expect(undo).toBeEnabled();
+  await alpha(page, 60, 55).toBe(255);
+  await alpha(page, 130, 85).toBe(0);
+  await undo.click();
+  await alpha(page, 60, 55).toBe(0);
+
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(end.x, end.y);
+  await alpha(page, 60, 55).toBe(255);
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await alpha(page, 60, 55).toBe(0);
+  await expect(undo).toBeDisabled();
+});
+
 test("touch input, pinch cancellation and high-DPI output work in a mobile browser profile", async ({
   browser,
 }) => {
