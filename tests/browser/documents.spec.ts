@@ -67,6 +67,30 @@ test("manual save, safe switch, recent documents, and deletion preserve the rema
   ).toHaveValue("Second");
 });
 
+test("discarding changes on departure does not restart autosave during navigation", async ({
+  page,
+}) => {
+  await loaded(page);
+  const title = page.getByRole("textbox", { name: "Document title" });
+  const savedTitle = await title.inputValue();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.locator("#save-state")).toHaveText("Saved locally");
+
+  const destination = "https://www.allmighties.com/";
+  await page.route(destination, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    await route.fulfill({ body: "AllMighties" });
+  });
+  await title.fill("Discarded draft");
+  await page.getByRole("link", { name: "Back to AllMighties" }).click();
+  const guard = page.getByRole("dialog", { name: "Save changes?" });
+  await guard.getByRole("button", { name: "Discard changes" }).click();
+  await expect(page).toHaveURL(destination);
+
+  await loaded(page);
+  await expect(title).toHaveValue(savedTitle);
+});
+
 test("legacy migration restores actual alpha pixels, leaves the source data intact, and runs once", async ({
   page,
 }) => {
