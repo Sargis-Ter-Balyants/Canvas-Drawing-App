@@ -705,6 +705,24 @@ click("zoom-in", () => zoomBy(1.25));
 click("zoom-out", () => zoomBy(0.8));
 click("actual", actual);
 click("fit", fit);
+if (document.fullscreenEnabled && document.documentElement.requestFullscreen) {
+  const fullscreen = button("fullscreen");
+  fullscreen.hidden = false;
+  click("fullscreen", async () => {
+    if (pointer.busy) return;
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch {
+      toast("Fullscreen is unavailable right now.", "error");
+    }
+  });
+  document.addEventListener("fullscreenchange", () => {
+    const active = Boolean(document.fullscreenElement);
+    const label = active ? "Exit fullscreen" : "Fullscreen";
+    fullscreen.innerHTML = `${icon(active ? "collapse" : "expand", 16)}<span>${label}</span>`;
+  });
+}
 click("panel-toggle", () => setPanel(!panelOpen));
 click("panel-close", () => {
   setPanel(false);

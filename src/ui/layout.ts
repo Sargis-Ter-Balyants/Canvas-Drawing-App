@@ -121,7 +121,7 @@ export function layout() {
       <div class="rail-bottom">${button("shortcuts", "keyboard", "Keyboard shortcuts", "square")}</div>
     </nav>
     <main class="workspace" aria-label="Drawing workspace">
-      <div class="workspace-header" aria-hidden="true"><span>${icon("expand", 14)} Canvas</span></div>
+      <button id="fullscreen" class="button workspace-fullscreen" type="button" hidden>${icon("expand", 16)}<span>Fullscreen</span></button>
       <div id="stage" class="stage" tabindex="0" aria-label="Drawing canvas" aria-describedby="canvas-help">
         <span class="sr-only" id="canvas-help">Draw with a mouse, touch, or pen. Freehand drawing requires a pointing device. Use the surrounding controls to change tools, open and export artwork.</span>
         <div id="paper" class="paper" aria-hidden="true"></div>
